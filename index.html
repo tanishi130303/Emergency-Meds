@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>急変時 初期投与メニュー</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+/* ============================================================
+   急変時 初期投与メニュー  —  スタイル
+   ============================================================ */
+:root{
+  --bg:#0d1117; --bg2:#161b22; --card:#1c2330; --line:#2a3242;
+  --txt:#e6edf3; --sub:#9aa7b8; --dim:#6b7787;
+  --start-bg:#10341f; --start-line:#2ea043; --start-txt:#7ee787;
+  --warn-bg:#3a1d1d; --warn-line:#e5534b; --warn-txt:#ff9b94;
+  --tip-bg:#2a2410; --tip-line:#d4a72c; --tip-txt:#f2d06b;
+  /* カテゴリ色（臓器系統で6グループ） */
+  --c-CPA:#f0506e; --c-循環器:#539bf5; --c-神経:#a371f7; --c-呼吸器:#1f9e8f;
+  --c-消化器:#c9761f; --c-代謝内分泌:#c2548a; --c-ショック:#e5534b; --c-電気的治療:#d4a72c; --c-気道・挿管:#a371f7;
+}
+[data-theme="light"]{
+  --bg:#f3f5f8; --bg2:#fff; --card:#fff; --line:#e2e6ec;
+  --txt:#1a1f29; --sub:#5b6678; --dim:#8a94a4;
+  --start-bg:#e6f6ec; --start-line:#1a7f37; --start-txt:#116329;
+  --warn-bg:#fcebe9; --warn-line:#cf222e; --warn-txt:#a40e26;
+  --tip-bg:#fbf4dd; --tip-line:#bf8700; --tip-txt:#7a5c00;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+  background:var(--bg);color:var(--txt);line-height:1.55;
+  padding-bottom:env(safe-area-inset-bottom);
+  -webkit-font-smoothing:antialiased;
+}
+.tabnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+/* ── ヘッダー（固定） ── */
+header{
+  position:sticky;top:0;z-index:20;background:var(--bg);
+  border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top) + 10px) 14px 0;
+}
+.titlerow{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
+.titlerow h1{font-size:18px;font-weight:800;letter-spacing:.01em}
+.titlerow .meta{font-size:11px;color:var(--dim);font-weight:600;white-space:nowrap}
+#theme{
+  background:var(--bg2);border:1px solid var(--line);color:var(--sub);
+  width:34px;height:34px;border-radius:9px;font-size:16px;cursor:pointer;flex:0 0 auto;
+}
+.searchwrap{position:relative;margin-top:10px}
+#search{
+  width:100%;font-size:16px;padding:11px 38px 11px 38px;border-radius:11px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--txt);
+}
+#search:focus{outline:none;border-color:var(--c-循環器)}
+.searchwrap::before{content:"";position:absolute;left:13px;top:50%;width:15px;height:15px;
+  transform:translateY(-50%);opacity:.5;
+  background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa7b8' stroke-width='2.2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E")}
+#clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:none;
+  border:none;background:var(--line);color:var(--txt);width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:13px}
+
+/* ── カテゴリチップ ── */
+.chips{display:flex;gap:7px;overflow-x:auto;padding:11px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font-size:13px;font-weight:700;padding:6px 13px;border-radius:999px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--sub);cursor:pointer;white-space:nowrap}
+.chip.on{color:#fff;border-color:transparent}
+.chip[data-cat="all"].on{background:var(--txt);color:var(--bg)}
+.chip[data-cat="CPA"].on{background:var(--c-CPA)}
+.chip[data-cat="循環器"].on{background:var(--c-循環器)}
+.chip[data-cat="神経"].on{background:var(--c-神経)}
+.chip[data-cat="呼吸器"].on{background:var(--c-呼吸器)}
+.chip[data-cat="消化器"].on{background:var(--c-消化器)}
+.chip[data-cat="代謝内分泌"].on{background:var(--c-代謝内分泌)}
+.chip[data-cat="ショック"].on{background:var(--c-ショック)}
+.chip[data-cat="電気的治療"].on{background:var(--c-電気的治療)}
+.chip[data-cat="気道・挿管"].on{background:var(--c-気道・挿管)}
+
+/* ── 本体 ── */
+main{padding:14px 14px 40px;max-width:760px;margin:0 auto}
+.scn{background:var(--card);border:1px solid var(--line);border-left-width:5px;
+  border-radius:14px;padding:14px 14px 6px;margin-bottom:14px}
+.scn[data-cat="CPA"]{border-left-color:var(--c-CPA)}
+.scn[data-cat="循環器"]{border-left-color:var(--c-循環器)}
+.scn[data-cat="神経"]{border-left-color:var(--c-神経)}
+.scn[data-cat="呼吸器"]{border-left-color:var(--c-呼吸器)}
+.scn[data-cat="消化器"]{border-left-color:var(--c-消化器)}
+.scn[data-cat="代謝内分泌"]{border-left-color:var(--c-代謝内分泌)}
+.scn[data-cat="ショック"]{border-left-color:var(--c-ショック)}
+.scn[data-cat="電気的治療"]{border-left-color:var(--c-電気的治療)}
+.scn[data-cat="気道・挿管"]{border-left-color:var(--c-気道・挿管)}
+.scn-head{margin-bottom:12px}
+.catbadge{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:6px;
+  color:#fff;letter-spacing:.04em;margin-bottom:6px}
+.catbadge[data-cat="CPA"]{background:var(--c-CPA)}
+.catbadge[data-cat="循環器"]{background:var(--c-循環器)}
+.catbadge[data-cat="神経"]{background:var(--c-神経)}
+.catbadge[data-cat="呼吸器"]{background:var(--c-呼吸器)}
+.catbadge[data-cat="消化器"]{background:var(--c-消化器)}
+.catbadge[data-cat="代謝内分泌"]{background:var(--c-代謝内分泌)}
+.catbadge[data-cat="ショック"]{background:var(--c-ショック)}
+.catbadge[data-cat="電気的治療"]{background:var(--c-電気的治療)}
+.catbadge[data-cat="気道・挿管"]{background:var(--c-気道・挿管)}
+.scn-title{font-size:17px;font-weight:800;line-height:1.35}
+.scn-goal{font-size:13px;color:var(--sub);margin-top:4px}
+.scn-goal b{color:var(--txt)}
+
+/* ── 薬剤ブロック ── */
+.drug{border-top:1px dashed var(--line);padding:13px 0}
+.drug:first-of-type{border-top:none;padding-top:2px}
+.drug-name{font-size:16px;font-weight:800;display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.drug-name .brand{font-size:13px;font-weight:600;color:var(--sub)}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--bg2);
+  border:1px solid var(--line);color:var(--sub)}
+.field{margin-top:9px}
+.flabel{font-size:11px;font-weight:800;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.fval{font-size:14.5px;margin-top:2px}
+.fval .num{font-weight:800;color:var(--txt)}
+
+/* 初期投与（最重要・ワンアクション目） */
+.start{background:var(--start-bg);border:1px solid var(--start-line);border-radius:10px;
+  padding:9px 12px;margin-top:10px;display:flex;align-items:baseline;gap:10px}
+.start .lab{font-size:11px;font-weight:800;color:var(--start-txt);letter-spacing:.05em;flex:0 0 auto}
+.start .v{font-size:16px;font-weight:800;color:var(--start-txt);line-height:1.35}
+
+.box{border-radius:9px;padding:8px 11px;margin-top:9px;font-size:13.5px}
+.box.warn{background:var(--warn-bg);border:1px solid var(--warn-line)}
+.box.warn .h{color:var(--warn-txt);font-weight:800}
+.box.tip{background:var(--tip-bg);border:1px solid var(--tip-line)}
+.box.tip .h{color:var(--tip-txt);font-weight:800}
+.box.info{background:color-mix(in srgb,var(--c-循環器) 14%,transparent);border:1px solid color-mix(in srgb,var(--c-循環器) 45%,transparent)}
+.box.info .h{color:var(--c-循環器);font-weight:800}
+.scn .box.info{margin:10px 0 0}
+.box .h{display:block;font-size:11px;letter-spacing:.05em;margin-bottom:1px}
+
+.calc{background:var(--bg2);border:1px solid var(--start-line);border-radius:10px;padding:10px 12px;margin-top:10px}
+.calc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.calc-top .lab{font-size:11px;font-weight:800;color:var(--start-txt);letter-spacing:.05em}
+.calc-w{width:78px;font-size:17px;font-weight:800;padding:5px 8px;border-radius:8px;
+  border:1px solid var(--start-line);background:var(--card);color:var(--txt);text-align:right;font-variant-numeric:tabular-nums}
+.calc-w:focus{outline:none;border-color:var(--start-txt)}
+.calc-top .unit{font-size:13px;color:var(--sub);font-weight:700;margin-left:-3px}
+.calc-out{margin-top:8px}
+.calc table{width:100%;border-collapse:collapse}
+.calc td{padding:6px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:14px}
+.calc td:first-child{font-weight:700;width:30%}
+.calc td.rate{font-weight:800;font-size:16px;color:var(--start-txt);text-align:right;width:36%}
+.calc td.rate small{font-size:11px;font-weight:700}
+.calc td.rate .mgh{color:var(--dim);font-size:11px;font-weight:600;margin-top:1px}
+.calc td.route{text-align:right;width:26%}
+.calc tr.startrow td{background:var(--start-bg)}
+.calc .stb{font-size:10px;font-weight:800;color:var(--start-txt);background:var(--start-bg);border:1px solid var(--start-line);border-radius:5px;padding:1px 5px;margin-left:5px}
+.rt{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.rt-p{color:var(--start-txt);background:var(--start-bg);border:1px solid var(--start-line)}
+.rt-c{color:var(--tip-txt);background:var(--tip-bg);border:1px solid var(--tip-line)}
+.calc-note{font-size:13px;color:var(--dim);padding:4px 2px}
+.empty{text-align:center;color:var(--dim);padding:60px 20px;font-size:15px}
+footer{max-width:760px;margin:0 auto;padding:0 14px 40px;color:var(--dim);font-size:11.5px;line-height:1.7}
+footer .warnbar{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-txt);
+  border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600;font-size:12px}
+</style>
+</head>
+<body data-theme="dark">
+
+<header>
+  <div class="titlerow">
+    <h1>急変時 初期投与メニュー</h1>
+    <button id="theme" aria-label="テーマ切替">☾</button>
+  </div>
+  <div class="titlerow"><span class="meta">体重50kg想定（γ計算は体重連動）</span><span class="meta tabnum" id="count"></span></div>
+  <div class="searchwrap">
+    <input id="search" type="search" placeholder="薬剤名・状況で検索（例: 不安定VT, カルディオバージョン, 挿管）" autocomplete="off">
+    <button id="clear" aria-label="クリア">✕</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<main id="list"></main>
+
+<footer>
+  <div class="warnbar">⚠️ 希釈方法・投与速度は施設プロトコル（プレフィルド製剤の有無等）で異なります。投与前に必ず各自で確認してください。記載は体重50kgを想定した目安です。</div>
+  急変時 初期投与メニュー ／ 項目は随時追加。データは <code>index.html</code> 冒頭の <code>DATA</code> を編集。
+</footer>
+
+<script>
+/* ============================================================
+   データ  ——  ここを編集して項目を増やしていく
+   ------------------------------------------------------------
+   1ブロック = 1つの「状況(scenario)」。その中に薬剤(drugs)を並べる。
+
+   category : "電気的治療" | "気道・挿管" | "循環器" | "ショック" | "呼吸器" | "神経" | "代謝内分泌" | "消化器"
+              （臓器系統の6グループ。新グループは下の CATS と :root の --c-名 / 各CSSルールにも追加）
+   scenario : 状況のタイトル（具体名はここで表示されるので、カテゴリは大きく束ねてOK）
+   goal     : 治療目標（任意）
+   point    : 使い分け・ポイント（任意・青いボックスで目標の下に表示）
+
+   drugs[] の各薬剤で使えるフィールド（不要なものは省略可）:
+     name    : 一般名（必須）
+     brand   : 商品名（任意）
+     tag     : 小さなラベル。複数なら配列でも可 例:"前負荷軽減" / ["1st","昇圧"]
+     prep    : 希釈・準備
+     start   : ★初期投与（最重要・緑で強調表示）
+     startLabel : start欄の見出し（任意・既定は「初期投与」。例: "まず" "土台" "アクション"）
+     titrate : 調整・漸増
+     warn    : ⚠️注意（赤）
+     tip     : 💡コツ（黄）
+     calc    : 体重連動の投与速度計算機（任意）。例: { conc:60, doses:[0.05,0.1,0.2,0.3,0.5], start:0.05, peripheralMax:0.1 }
+               conc=希釈後の濃度(µg/mL)、doses=表示するγ(µg/kg/min)、start=開始量(緑で強調)
+               peripheralMax=末梢で許容するγの上限（任意）。これ以下は「末梢可」、超は「要CV」と表示
+               計算式: mL/h = γ × 体重(kg) × 60 ÷ conc
+     note    : 補足・適応
+   ============================================================ */
+
+const CATS = ["電気的治療","気道・挿管","CPA","循環器","ショック","呼吸器","神経","代謝内分泌","消化器"];
+
+const DATA = [
+  {
+    "category": "CPA",
+    "scenario": "心肺停止（CPA）／ ACLS",
+    "goal": "絶え間ない高品質CPRを土台に、波形で2ルートに分けて対応しROSCを目指す",
+    "point": "2分ごとのリズムチェックで分岐する。\n・ショック適応（VF／脈なしVT）→ 除細動を繰り返し、抗不整脈薬を重ねる\n・ショック非適応（PEA／心静止）→ ショックせず、早期エピネフリン＋原因検索（4H5T）",
+    "drugs": [
+      {
+        "name": "全波形共通：高品質CPR",
+        "startLabel": "土台",
+        "start": "絶え間ない胸骨圧迫。中断は10秒以内",
+        "note": "速さ100〜120回/分／深さ約5cm（6cmは超えない）／2分（1サイクル）ごとに圧迫者を交代／リズムチェック・エコーでの中断は10秒以内。"
+      },
+      {
+        "name": "ショック適応：VF／脈なしVT",
+        "tag": "除細動＋抗不整脈",
+        "startLabel": "まず",
+        "start": "波形確認後ただちにショック（二相性150〜200J）→ 脈は確認せず即CPR2分",
+        "note": "1巡目：1回目ショック → CPR2分\n2巡目：2回目ショック →（この巡で）エピネフリン1mg、以後3〜5分毎\n3巡目：3回目ショック →（この巡で）アミオダロン300mg（またはリドカイン1〜1.5mg/kg）\n4巡目以降：継続ならアミオダロン150mgを追加",
+        "warn": "ショック直後は脈確認をせず、ただちに胸骨圧迫を再開する。"
+      },
+      {
+        "name": "ショック非適応：PEA／心静止",
+        "tag": "早期エピネフリン＋原因検索",
+        "startLabel": "まず",
+        "start": "ルート確保でき次第、できるだけ早くエピネフリン1mg",
+        "note": "ショックは行わず高品質CPRを2分継続→リズムチェックを反復。根本原因（4H5T）を解決しない限りROSCしないため、CPRを回しながら同時に評価・治療する。"
+      },
+      {
+        "name": "エピネフリン",
+        "brand": "ボスミン",
+        "tag": "全CPA共通",
+        "prep": "1A（1mg/1mL）を原液で",
+        "start": "1mg を IV/IO、3〜5分毎（1サイクル飛ばし）に反復。毎回 生食20mLフラッシュ＋四肢挙上",
+        "note": "VF/VTでは2巡目（2回目ショック後）から、PEA/心静止ではできるだけ早期から開始。"
+      },
+      {
+        "name": "アミオダロン",
+        "brand": "アンカロン",
+        "tag": "VF／脈なしVT（難治性）",
+        "prep": "初回300mg（2A）を原液のまま",
+        "start": "3巡目（3回目ショック後）に300mg をボーラス IV/IO → 直後に生食フラッシュ",
+        "titrate": "継続するVF/VTには2回目として150mgを追加。",
+        "warn": "持続静注へ移行する場合は、生食では結晶化するため必ず5%ブドウ糖で希釈する。",
+        "tip": "代替としてリドカイン1〜1.5mg/kg も可。"
+      },
+      {
+        "name": "可逆的な原因の検索：4H5T",
+        "tag": "PEA/心静止・遷延例で必須",
+        "note": "【4H】低酸素（Hypoxia）／低体温（Hypothermia）／循環血液量低下・出血（Hypovolemia）／低・高K・代謝異常（Hypo-/Hyperkalemia）\n【5T】緊張性気胸（Tension pneumothorax）／心タンポナーデ（Tamponade）／中毒（Toxins）／肺塞栓（Thrombosis: pulmonary）／急性冠症候群＝冠動脈血栓（Thrombosis: coronary）"
+      },
+      {
+        "name": "気道管理・モニター（PETCO2）",
+        "note": "挿管前：胸骨圧迫と換気は30:2。\n挿管後：胸骨圧迫は中断なしで継続、換気は6秒に1回（分10回）で非同期（過換気に注意）。\nPETCO2<10mmHg：圧迫の質が不十分の可能性→CPRを見直す。\nPETCO2が急に35〜40mmHg以上へ上昇：ROSC（自己心拍再開）の強力なサイン。"
+      }
+    ]
+  },
+  {
+    "category": "神経",
+    "scenario": "脳出血・くも膜下出血の降圧",
+    "goal": "速やかに SBP<140（くも膜下は<160 など）へコントロール",
+    "drugs": [
+      {
+        "name": "ニカルジピン",
+        "brand": "ペルジピン",
+        "prep": "1A(10mg/10mL) ＋ 生食40mL ＝ 全量50mL（0.2mg/mL）",
+        "start": "10 mL/h（＝ 2 mg/h）で開始",
+        "titrate": "5〜10分ごとに 2.5〜5 mL/h（0.5〜1.0 mg/h）ずつ増減。最大 30 mL/h（6 mg/h）程度まで",
+        "warn": "血管炎を起こしやすいので可能なら太い静脈から。効果発現が早く下げすぎに注意。"
+      }
+    ]
+  },
+  {
+    "category": "循環器",
+    "scenario": "CS1（急性心不全）の肺水腫",
+    "goal": "血圧が保たれている（SBP>140）状況での、迅速な前負荷・後負荷の軽減",
+    "drugs": [
+      {
+        "name": "ニトログリセリン",
+        "brand": "ミリスロール",
+        "tag": "前負荷軽減",
+        "prep": "プレフィルドシリンジ 50mg/100mL（0.5mg/mL）をそのまま使用",
+        "start": "2 mL/h（＝ 1 mg/h）で開始",
+        "titrate": "血圧が許す限り 5〜10分ごとに 2 mL/h ずつ増量（2〜10 mL/h の範囲）",
+        "tip": "ルート確保・ポンプ準備の間に、まず舌下スプレーを1プッシュ（0.3mg）投与して時間稼ぎするのが鉄則。"
+      },
+      {
+        "name": "ニカルジピン",
+        "tag": "後負荷軽減",
+        "prep": "脳出血時と同じ：1A＋生食40mL＝全量50mL（0.2mg/mL）",
+        "start": "10 mL/h で開始",
+        "note": "SBP 160〜180 以上と著明に高い場合に併用し、後負荷を一気に解除する。"
+      }
+    ]
+  },
+  {
+    "category": "循環器",
+    "scenario": "急性心不全・体液過剰（うっ血・尿閉）",
+    "goal": "肺うっ血・全身浮腫を強力な利尿で速やかに解除",
+    "drugs": [
+      {
+        "name": "フロセミド",
+        "brand": "ラシックス",
+        "prep": "1A（20mg/2mL）または2A（40mg）を原液のまま",
+        "start": "20mg（または40mg）を原液でワンショット静注",
+        "tip": "静注後15〜30分で劇的に効き始め約2時間持続。バルーン留置とセットで。血管拡張作用もあり、尿が出る前（投与数分後）から胸苦しさがフワッと楽になる。"
+      }
+    ]
+  },
+  {
+    "category": "循環器",
+    "scenario": "急性冠症候群（ACS／AMI）の初期セット",
+    "goal": "カテ室へ繋ぐまでの血栓拡大防止・心筋酸素需給の改善・虚血性不整脈の予防",
+    "drugs": [
+      {
+        "name": "アスピリン",
+        "brand": "バイアスピリン100mg錠",
+        "prep": "100mg錠 × 2錠（計200mg）",
+        "start": "その場で噛み砕いて（咀嚼）、水なしで嚥下",
+        "tip": "普通に飲むと吸収が遅い。奥歯でバリバリ粉々にして舌下・胃粘膜から即座に吸収させるのがERの鉄則。"
+      },
+      {
+        "name": "ニトログリセリン舌下",
+        "brand": "ミオコールスプレー等",
+        "start": "スプレーなら1プッシュ舌下",
+        "warn": "【禁忌】右室梗塞（下壁梗塞：Ⅱ・Ⅲ・aVFでST上昇）や低血圧（SBP<90）では絶対に投与しない。右室梗塞は前負荷依存で心拍出を保つため、静脈拡張で血圧崩壊（ショック）を起こす。"
+      },
+      {
+        "name": "ニコランジル",
+        "brand": "シグマート",
+        "tag": "持続静注",
+        "prep": "48mg（8管）＋生食 ＝ 全量48mL（1mg/mL）",
+        "start": "2 mL/h（＝ 2 mg/h）で開始",
+        "titrate": "血圧を見ながら最大 6 mL/h 程度まで増量可。冠拡張に加え心筋保護作用も期待。"
+      },
+      {
+        "name": "ヘパリン",
+        "tag": "抗凝固ブリッジ",
+        "prep": "原液（10,000単位/10mL または 5,000単位/5mL）",
+        "start": "ボーラス 約60単位/kg（50kgで3,000単位＝3mL）をワンショット → 10〜14単位/kg/h（約500〜700単位/h）で持続へ"
+      }
+    ]
+  },
+  {
+    "category": "循環器",
+    "scenario": "大動脈解離（Stanford B型など）の初期コントロール",
+    "goal": "偽腔の拡大・破裂を防ぐため、SBP<120 と HR<60 を同時に達成",
+    "drugs": [
+      {
+        "name": "ランジオロール",
+        "brand": "オノアクト",
+        "tag": "① β遮断（先に or 同時）",
+        "prep": "1V（50mg）＋生食50mL ＝ 全量50mL（1mg/mL）",
+        "start": "3 mL/h（＝ 1γ）で持続開始。HR 60 を目標に数分ごとに増量",
+        "warn": "順番が命。降圧薬を先に単独で入れると反射性頻脈が起き、ずり応力（dP/dt）が増して解離が進行する。必ずβ遮断を先に or 同時に開始。"
+      },
+      {
+        "name": "ニカルジピン",
+        "brand": "ペルジピン",
+        "tag": "② 降圧",
+        "prep": "1A＋生食40mL ＝ 全量50mL（0.2mg/mL）",
+        "start": "10 mL/h で開始"
+      }
+    ]
+  },
+  {
+    "category": "ショック",
+    "scenario": "敗血症性ショック",
+    "goal": "初期輸液（細胞外液）後も MAP<65mmHg のときの昇圧",
+    "drugs": [
+      {
+        "name": "ノルアドレナリン",
+        "tag": "1st line",
+        "prep": "3A(3mg/3mL) ＋ 生食47mL ＝ 全量50mL（0.06mg/mL＝60µg/mL）※50kgの黄金比",
+        "calc": {
+          "conc": 60,
+          "doses": [
+            0.05,
+            0.1,
+            0.2,
+            0.3,
+            0.5
+          ],
+          "start": 0.05,
+          "peripheralMax": 0.1
+        },
+        "titrate": "目標 MAP 65mmHg まで、1〜2 mL/h ずつ（数分〜10分ごと）調整。",
+        "note": "【末梢ルート】目安 0.1γ まで（できるだけ太い・中枢側の静脈で短時間）。超えそう／長引くなら中心静脈を確保。漏出は組織壊死のリスク。\n【中心静脈】0.3γを超える高用量も可。0.2〜0.3γで反応不十分ならバソプレシン併用を検討、難治例は0.5γ以上も。",
+        "tip": "この希釈なら ポンプ速度(mL/h) ≒ γ × 体重(kg)。"
+      },
+      {
+        "name": "バソプレシン",
+        "brand": "ピトレシン",
+        "tag": "2nd line",
+        "prep": "1A(20単位/1mL) ＋ 生食39mL ＝ 全量40mL（0.5単位/mL）",
+        "start": "2 mL/h（＝ 1単位/h）の固定量",
+        "note": "ノルアド 10〜15 mL/h（0.2〜0.3γ）を超えても反応が悪い場合に。体重計算・増減は基本しない。"
+      }
+    ]
+  },
+  {
+    "category": "ショック",
+    "scenario": "アナフィラキシーショック",
+    "goal": "蜂刺傷・造影剤・薬物投与後の血圧低下＋喘鳴。一刻を争う対応",
+    "drugs": [
+      {
+        "name": "アドレナリン",
+        "brand": "ボスミン",
+        "prep": "1管（1mg/1mL）から 0.3mL をシリンジに吸う",
+        "start": "大腿外側（太ももの外側）に筋肉注射",
+        "warn": "絶対に静注しない（心室細動で心停止）。アナフィラキシーでは「筋注」が世界標準。太ももは血流が豊富で約5分で効果。効かなければ5〜15分あけてリピート。"
+      }
+    ]
+  },
+  {
+    "category": "循環器",
+    "scenario": "高度徐脈（HR<40 ＋ ショック症状あり）",
+    "goal": "心停止（asystole）への移行を防ぎ、一時的にHRを叩き上げる",
+    "drugs": [
+      {
+        "name": "アトロピン",
+        "brand": "硫酸アトロピン",
+        "prep": "1管（0.5mg/1mL）を原液のままシリンジへ",
+        "start": "1管をワンショットで一気に（フラッシュで）静注",
+        "titrate": "効果不十分なら3〜5分おきにリピート、最大3mg（6管）まで",
+        "warn": "絶対にゆっくり打たない。少量・マイルドに打つと中枢性の迷走神経刺激が先行し、矛盾性徐脈（paradoxical bradycardia）でさらに悪化する。一気に行くのが鉄則。"
+      }
+    ]
+  },
+  {
+    "category": "電気的治療",
+    "scenario": "不安定VT（脈あり）：アミオダロンのERでの投与方法",
+    "goal": "血行動態不安定な心室頻拍への緊急対応",
+    "drugs": [
+      {
+        "name": "同期カルディオバージョン",
+        "tag": "最優先",
+        "start": "同期モードを確認し、直ちに電気的カルディオバージョン。鎮静可能なら「電気的治療」内の鎮静項目を参照",
+        "warn": "無脈性VTへ移行した場合は同期せず除細動。"
+      },
+      {
+        "name": "アミオダロン注150mg",
+        "brand": "アンカロン",
+        "tag": "5%ブドウ糖液で希釈",
+        "prep": "150mg/3mLを5A（計750mg/15mL）＋5%ブドウ糖液で全量500mL（1.5mg/mL）",
+        "start": "初期急速投与：500mL/hで10分間（約83mL＝約125mg）。10分後に33mL/hへ変更",
+        "titrate": "33mL/h＝約49.5mg/h（約50mg/h）。",
+        "warn": "5%ブドウ糖液を使用し、シリンジ／輸液ポンプで投与。心電図を連続監視。"
+      }
+    ],
+    "point": "脈あり不安定VTは同期カルディオバージョンを最優先。ショックを遅らせず、アミオダロンは施設手順に従って使用する。"
+  },
+  {
+    "category": "循環器",
+    "scenario": "上室性頻脈（SVT／AFib with RVR）",
+    "goal": "レートコントロール、または洞調律への復帰",
+    "point": "薬は『心機能（EF）』で選ぶ。\n・EF保持 → ベラパミル（Ca拮抗）。停止・レート低下とも確実だが陰性変力作用が強い。\n・EF低下／敗血症など全身状態不良 → ランジオロール（β遮断）。半減期約4分で可逆的、低EFでも少量から。\n■ 共通の禁忌：WPW合併AF（wide QRSで不規則＝偽性VT様）には房室結節抑制薬（Ca拮抗・β遮断・ジゴキシン・アデノシン）すべて禁忌。副伝導路を順行伝導が速まりVfを誘発する → 電気的除細動やプロカインアミドへ。\n■ IVベラパミル＋IVβ遮断薬の静注併用は高度徐脈・心停止・低血圧のため避ける。",
+    "drugs": [
+      {
+        "name": "ベラパミル",
+        "brand": "ワソラン",
+        "tag": [
+          "Ca拮抗",
+          "EF保持・PSVT停止"
+        ],
+        "prep": "1A(5mg/2mL) ＋ 生食8mL ＝ 全量10mL のシリンジ",
+        "start": "まず半量（5mL＝2.5mg）を3分ほどかけ静注。5分待ち不十分なら残り半量を静注",
+        "note": "AVNRT/AVRT などPSVTの停止、心機能が保たれたAFのレートコントロールに有効。",
+        "warn": "EF低下・心不全では増悪させるため避ける。wide QRSで起源不明の頻拍に使うとVTだった場合に致命的。β遮断薬との静注併用も避ける。"
+      },
+      {
+        "name": "ランジオロール",
+        "brand": "オノアクト",
+        "tag": [
+          "β遮断",
+          "EF低下・全身状態不良"
+        ],
+        "prep": "1V(50mg) ＋ 生食50mL ＝ 全量50mL（1mg/mL）",
+        "start": "3 mL/h（＝ 1γ）で開始",
+        "titrate": "数分ごとに 3 mL/h（1γ）ずつ増量し目標レートへ",
+        "tip": "半減期が約4分と極短で、血圧が下がっても止めればすぐ回復。低EFのAFでも少量から使え、β1選択性が高いため第一選択になりやすい。"
+      }
+    ]
+  },
+  {
+    "category": "消化器",
+    "scenario": "吐下血（上部消化管出血・静脈瘤破裂の疑い）",
+    "goal": "内視鏡までのブリッジ。内臓血流を下げ門脈圧を下げるのが初期の要",
+    "drugs": [
+      {
+        "name": "オクトレオチド",
+        "brand": "サンドスタチン",
+        "tag": "静脈瘤性を疑うとき",
+        "prep": "1A(100μg) ＋ 生食10mL",
+        "start": "全量をボーラス静注 → その後 50μg/h の持続静注へ移行"
+      },
+      {
+        "name": "PPI",
+        "brand": "オメプラール等",
+        "tag": "非静脈瘤性（胃潰瘍など）",
+        "prep": "20mg × 2V",
+        "start": "ボーラス静注"
+      }
+    ]
+  },
+  {
+    "category": "消化器",
+    "scenario": "消化管穿孔（疑い）の初期マネジメント",
+    "goal": "敗血症への進行阻止（source control）・消化液漏出の防止・緊急手術／内視鏡への素早いブリッジ",
+    "point": "最優先は『外科コール』。外科医の到着までに、ERで下の①〜④のパッケージ指示を完了させておく。穿孔疑いでのNSAIDs（ロキソニン・ボルタレン）は絶対禁忌。",
+    "drugs": [
+      {
+        "name": "① 絶食絶飲 ＋ 胃管（NG）挿入",
+        "tag": "漏出防止",
+        "start": "ただちに絶食。サンプチューブ（14〜16Fr）を入れ、持続低圧吸引（または自然開放）",
+        "tip": "特に胃・十二指腸潰瘍穿孔（上部）では、胃内の液体・空気が腹腔内に漏れ続けるのを防ぐ物理的な止水栓の役割。"
+      },
+      {
+        "name": "② 初期輸液（細胞外液）全開",
+        "tag": "ショック予防",
+        "start": "乳酸リンゲル液（ソルラクト等）500mL を全開で",
+        "tip": "腹膜炎によるサードスペース（腹腔内）への水分移行で、見かけ以上に血管内脱水が進む。血圧が保たれていても、まず外液をしっかり負荷。"
+      },
+      {
+        "name": "③ 広域抗菌薬",
+        "brand": "血液培養2セット採取の直後に",
+        "tag": "敗血症予防",
+        "prep": "タゾバクタム・ピペラシリン（ゾシン）4.5g ＋ 生食100mL",
+        "start": "30分かけて点滴",
+        "warn": "嫌気性菌を含む腹腔内感染症。CEZ等ではなく、最初から嫌気性菌をカバーするゾシン、またはCTRX＋メトロニダゾール（MNZ）を選ぶ。"
+      },
+      {
+        "name": "④ 鎮痛 ＋ 胃酸分泌抑制",
+        "prep": "アセトアミノフェン（アセリオ）1000mg ／ オメプラール（PPI）20mg",
+        "start": "アセリオ1000mgを15分で点滴 → 続けてオメプラール20mgを静注",
+        "warn": "NSAIDs（ロキソニン・ボルタレン）は絶対禁忌。腎血流低下・消化管粘膜障害を悪化させる。"
+      }
+    ]
+  },
+  {
+    "category": "代謝内分泌",
+    "scenario": "高カリウム血症の緊急症",
+    "goal": "心電図でテント状T波・QRS幅拡大（sine wave）を見た瞬間、心停止を防ぐ",
+    "drugs": [
+      {
+        "name": "グルコン酸カルシウム",
+        "brand": "カルチコール 8.5%",
+        "tag": "心筋保護・最優先",
+        "prep": "1V（10mL）をそのままシリンジへ",
+        "start": "3〜5分かけてゆっくりワンショット静注",
+        "tip": "Kを下げる薬ではなく、閾値を上げて心筋を電気的に安定させる「盾」。効果は1〜2分で出るが約1時間で切れるため、下のGI療法を同時に走らせる。"
+      },
+      {
+        "name": "GI療法（グルコース・インスリン）",
+        "tag": "Kの細胞内シフト",
+        "prep": "50%ブドウ糖液 40mL（2A）＋ ヒューマログ（速効型インスリン）5単位 を1シリンジに混注",
+        "start": "20〜30分かけてゆっくり点滴静注"
+      }
+    ]
+  },
+  {
+    "category": "神経",
+    "scenario": "脳出血・頭部外傷時の脳浮腫軽減",
+    "goal": "頭蓋内圧（ICP）を速やかに下げ、脳ヘルニアを予防",
+    "drugs": [
+      {
+        "name": "20%マンニトール",
+        "brand": "マニトール等",
+        "prep": "20%マンニトール 200mL（40g）のボトルをそのまま使用",
+        "start": "200mL を30分で（全開に近いスピードで）落とす",
+        "warn": "尿道カテーテル（バルーン）留置は必須（浸透圧利尿で爆発的に尿が出る）。心機能不良例にいきなり全開で入れると、一時的な循環血漿量の増加で心不全・肺水腫を誘発する。",
+        "tip": "冬場はボトル内で白く結晶化していることがある。その際はお湯で温めて溶かしてから使用する。"
+      }
+    ]
+  },
+  {
+    "category": "神経",
+    "scenario": "てんかん重積状態",
+    "goal": "5分以上続く・繰り返すけいれん発作を、脳予後悪化の前に止める",
+    "point": "2段構え。①まずベンゾジアゼピンで止める ②ベンゾが切れる前に抗てんかん薬(AED)で再発を抑える。これと並行して、採血・病歴・頭部CTで原因（低血糖・電解質異常・アルコール／ベンゾ離脱・脳卒中／腫瘍／外傷）を検索する。",
+    "drugs": [
+      {
+        "name": "ジアゼパム",
+        "brand": "セルシン／ホリゾン",
+        "tag": "静脈ルートあり",
+        "prep": "1A（10mg/2mL）を原液のまま",
+        "start": "1分間に2mg（約0.4mL）のペースでゆっくり静注。50kgならまず5mg（1mL）で様子見、止まらなければ追加し合計10mgまで",
+        "note": "高齢者や体格が小さい場合は初回・総量とも 5mg にとどめる。",
+        "warn": "急速静注で呼吸抑制（無呼吸）・血圧低下を起こす。バッグバルブマスク（アンビュー）と挿管準備を枕元に整えてから打ち始めるのがマスト。"
+      },
+      {
+        "name": "ミダゾラム",
+        "brand": "ドルミカム等",
+        "tag": "静脈ルートなし → 筋注",
+        "prep": "原液のまま（10mg/2mL など）",
+        "start": "5〜10mg を筋肉注射",
+        "note": "静脈ルートが取れない／確保に手間取る場合の第一選択。ルート確保を待たずに投与できる。"
+      },
+      {
+        "name": "根本治療：抗てんかん薬(AED)",
+        "tag": "ベンゾが切れる前に",
+        "startLabel": "次に",
+        "start": "ベンゾで止めたら、効果が切れる前に再発予防のAEDを投与",
+        "note": "ホスフェニトイン（ホストイン）：22.5mg/kg 静注。purple glove syndromeのリスクを抑えた製剤で使いやすい。\nフェニトイン（アレビアチン）：15〜20mg/kg を 50mg/min 以下で（必ず生食、ブドウ糖不可）。\nレベチラセタム（イーケプラ）：1000〜3000mg 静注。相互作用が少ない。\nバルプロ酸（デパケン）：20〜40mg/kg 静注。",
+        "warn": "フェニトインは purple glove syndrome（血管外漏出による組織障害）のリスク。ホスフェニトインはそれを抑えた製剤。"
+      },
+      {
+        "name": "初期対応(蘇生)と並行して：原因検索",
+        "tag": "同時進行",
+        "note": "採血：CBC・生化学（とくに電解質・血糖）・血液ガス（ABG）。\n病歴聴取：アルコール歴（必要ならエタノール血中濃度）→ 離脱を疑えばビタミンB1を投与。お薬手帳 → ベンゾジアゼピン離脱も鑑別。"
+      },
+      {
+        "name": "画像評価：頭部CT",
+        "tag": "原因疾患の評価",
+        "note": "SEの原因（脳腫瘍・脳卒中）や外傷を評価。外傷では頸椎も含めて評価する。"
+      }
+    ]
+  },
+  {
+    "category": "代謝内分泌",
+    "scenario": "低血糖昏睡（意識障害でのルーチン）",
+    "goal": "意識障害で搬送され、血糖（簡易測定含む）が低かった場合",
+    "drugs": [
+      {
+        "name": "50%ブドウ糖液",
+        "brand": "ツッカー等",
+        "prep": "50%ブドウ糖液 20mL（1A）〜40mL（2A）",
+        "start": "太い血管へボーラス静注",
+        "tip": "劇的に意識が回復することが多い（Lazarus症候群）が血管痛が強い。投与後は生食でしっかりフラッシュ。",
+        "warn": "アルコール中毒・低栄養が背景にある場合、ビタミンB1（アリナミン等）を先に or 同時投与しないとWernicke脳症を誘発するリスク。"
+      }
+    ]
+  },
+  {
+    "category": "代謝内分泌",
+    "scenario": "高血糖緊急症（DKA／HHS）の初期パッケージ",
+    "goal": "細胞外液の補充（最優先）・Kの安全な補正・インスリンによるケトン体消失と血糖降下",
+    "point": "3本柱は『輸液・K・インスリン』。最大の鉄則は “インスリンを焦って先にいかない” こと。必ず輸液とK確認を先行させる。",
+    "drugs": [
+      {
+        "name": "Step1 初期輸液（まず水を入れる）",
+        "tag": "最優先",
+        "start": "生理食塩水 1000mL（1L）を1時間で全開",
+        "tip": "浸透圧利尿で5〜10Lの水分欠乏。最初の1時間はインスリンなしで生食のみのことも多く、水を入れるだけで血糖はスッと下がる。"
+      },
+      {
+        "name": "Step2 K（カリウム）確認・補正",
+        "tag": "インスリンの前に！",
+        "start": "血清K値を確認する前にインスリンを開始しない",
+        "note": "【K<3.3】インスリン保留。生食500mL＋KCL 1V(20mEq)を2時間で点滴（最大10mEq/h厳守）。3.3を超えるまで待つ。\n【K=3.3〜5.2（最多）】インスリン開始と同時に補充。以降の持続輸液(生食500mL)1本ごとにKCL 1V(20mEq)を混注。\n【K>5.2】K補充なしでインスリン開始。",
+        "warn": "インスリンはKを細胞内に引き込む。K<3.3でインスリンを入れると、呼吸筋麻痺や不整脈をきたす致死的低K血症の危険。"
+      },
+      {
+        "name": "Step3 インスリン持続静注",
+        "brand": "K≧3.3 を確認後",
+        "tag": "0.1単位/kg/h",
+        "prep": "生食49.5mL ＋ ヒューマリンR（速効型）50単位（0.5mL）＝ 全量50mL（1単位/mL）",
+        "start": "5 mL/h（＝ 5単位/h）で持続開始 ※50kg・0.1単位/kg/h",
+        "titrate": "1時間ごとに血糖を再検し、降下が悪ければ 5→6 mL/h へ微調整。",
+        "warn": "血糖降下は1時間に50〜70mg/dLのペースを厳守。急激に下げすぎると脳浮腫を起こし致命的。"
+      },
+      {
+        "name": "Step4 ブドウ糖の追加",
+        "tag": "血糖<200(DKA)／<300(HHS) で",
+        "start": "インスリンは止めず、輸液を生食からブドウ糖入り維持液（1号液・3号液）へ変更",
+        "tip": "あえてブドウ糖を入れながらインスリンを続け（GI療法のような状態にして）、低血糖を防ぎつつケトン体を消し切りアシドーシスを補正する。"
+      }
+    ]
+  },
+  {
+    "category": "呼吸器",
+    "scenario": "急性喘息発作（大発作・SpO2低下）",
+    "goal": "β2刺激薬の吸入で気管支を広げ、ステロイドで炎症を抑える（重症はテオフィリン併用）",
+    "drugs": [
+      {
+        "name": "β2刺激薬 吸入（ネブライザー）",
+        "brand": "メプチン／ベネトリン",
+        "tag": "第一選択",
+        "startLabel": "まず",
+        "prep": "メプチン吸入液（プロカテロール）0.3〜0.5mL、またはベネトリン（サルブタモール）0.3〜0.5mL ＋ 生食2mL",
+        "start": "酸素下でネブライザー吸入。効果不十分なら20分ごとに反復（最初の1時間で計3回まで）",
+        "note": "頻脈・手指振戦・低Kをきたしうる。反復時はモニタリング下で。",
+        "tip": "反応に乏しい大発作／ニアファタルでは アドレナリン（ボスミン）0.3mg 筋注も考慮。"
+      },
+      {
+        "name": "ベタメタゾン ＋ ネオフィリン",
+        "brand": "リンデロン／キープボトル",
+        "tag": "ステロイド＋テオフィリン",
+        "prep": "生食100mL ＋ リンデロン（ベタメタゾンリン酸エステル）4〜8mg ＋ ネオフィリン（アミノフィリン）1A（250mg）",
+        "start": "このキープボトルを1時間かけて点滴",
+        "warn": "ネオフィリンを急速静注すると致死性不整脈（VT/Vf）やけいれんを誘発する。必ず『1時間かけてじわじわ落とす』スピードを厳守させること。",
+        "tip": "コハク酸エステル型（ソル・メドロール、サクシゾン／ソル・コーテフ等）はアスピリン喘息で発作を増悪させうる。発作時はアスピリン喘息の有無が不明なことも多いため、最初からリン酸エステル型（リンデロン・デカドロン）を選ぶのが無難。"
+      }
+    ]
+  },
+  {
+    "category": "ショック",
+    "scenario": "低心拍出・心原性ショックの強心補助",
+    "goal": "心機能低下による低灌流が続くとき、血圧・灌流を見ながら強心補助",
+    "drugs": [
+      {
+        "name": "ドブタミン",
+        "tag": "強心薬",
+        "prep": "100mg/5mLを3A（計300mg/15mL）＋生食で全量50mL（6,000µg/mL）",
+        "calc": {
+          "conc": 6000,
+          "doses": [
+            1,
+            2,
+            5,
+            10,
+            20
+          ],
+          "start": 1
+        },
+        "start": "50kg：1γ＝0.5mL/h。低用量から開始し、灌流・血圧・心拍出の反応で調整",
+        "note": "表示速度は体重入力で自動計算。γ＝µg/kg/min。通常1〜5µg/kg/minから調整し、添付文書上の上限は20µg/kg/min。",
+        "warn": "6mg/mLの高濃度調製。PMDA掲載の300mg/50mL製剤と同濃度だが、アンプルからの調製は無菌調製手順・施設基準を確認。血圧低下、頻脈、不整脈に注意。"
+      }
+    ]
+  },
+  {
+    "category": "ショック",
+    "scenario": "ショック時のアドレナリン持続静注",
+    "goal": "適応・ショック原因を確認し、厳重な循環モニタリング下で滴定",
+    "drugs": [
+      {
+        "name": "アドレナリン",
+        "brand": "ボスミン等",
+        "tag": "持続静注",
+        "prep": "1mg/1mLを1A＋生食で全量50mL（20µg/mL）",
+        "calc": {
+          "conc": 20,
+          "doses": [
+            0.01,
+            0.05,
+            0.1,
+            0.2,
+            0.5
+          ],
+          "start": 0.01
+        },
+        "start": "50kg：0.01µg/kg/min＝1.5mL/h。指示量に合わせてポンプ速度を設定",
+        "note": "γ（µg/kg/min）とµg/kg/hを混同しない。敗血症性ショックでは通常ノルアドレナリンが第一選択。",
+        "warn": "この希釈は20µg/mL。50kgで0.5µg/kg/minでは75mL/hとなり流量が大きい。施設標準濃度・適応別プロトコルを確認。心電図・血圧を連続監視し、不整脈・虚血・血管外漏出に注意。"
+      }
+    ]
+  },
+  {
+    "category": "電気的治療",
+    "scenario": "電気的カルディオバージョン時の鎮静（50kg）",
+    "goal": "意識のある患者では、可能な範囲でショック前に短時間鎮静",
+    "point": "循環不安定で緊急性が高い場合、鎮静準備のためにショックを遅らせない。同期カルディオバージョンと心停止時の除細動を区別する。",
+    "drugs": [
+      {
+        "name": "プロポフォール",
+        "tag": "短時間鎮静",
+        "prep": "1%製剤（10mg/mL）を使用する場合",
+        "start": "0.5〜1mg/kg＝25〜50mg（2.5〜5mL）を緩徐静注。必要なら0.25〜0.5mg/kg（12.5〜25mg）ずつ追加",
+        "warn": "無呼吸・低血圧を起こしうる。酸素化・換気・血圧を監視し、気道管理準備を行う。"
+      },
+      {
+        "name": "ミダゾラム",
+        "tag": "短時間鎮静",
+        "start": "0.02〜0.05mg/kg＝1〜2.5mg IV。効果発現を待ち少量ずつ追加",
+        "warn": "作用発現・覚醒が遅め。呼吸抑制に注意し、オピオイド併用では特に慎重に。"
+      },
+      {
+        "name": "ケタミン",
+        "tag": "短時間鎮静",
+        "start": "1mg/kg＝50mg IV。必要なら0.5mg/kg＝25mgずつ追加",
+        "warn": "頻脈・血圧上昇、覚醒時反応に注意。"
+      }
+    ]
+  },
+  {
+    "category": "気道・挿管",
+    "scenario": "RSI：挿管導入・挿管後鎮静／鎮痛（50kg）",
+    "goal": "導入薬と筋弛緩薬を適切に選び、挿管後は目標鎮静度・疼痛に合わせて調整",
+    "point": "ロクロニウム投与前に導入薬を投与し、挿管後鎮静・鎮痛を速やかに開始。筋弛緩薬単独では鎮静・鎮痛にならない。安定後はデクスメデトミジンを追加し、プロポフォールまたはミダゾラムを反応に応じて減量する方法がある。",
+    "drugs": [
+      {
+        "name": "プロポフォール",
+        "tag": "導入＋維持",
+        "prep": "1%原液＝10mg/mL（2%製剤ならmL/hは半分）",
+        "start": "導入：1〜2mg/kg＝50〜100mg（1%原液なら5〜10mL）。ショック・低血圧では0.5〜1mg/kg以下も検討",
+        "titrate": "維持：0.3〜3mg/kg/h＝15〜150mg/h。1%原液なら1.5〜15mL/h（開始例5〜10µg/kg/min＝1.5〜3mL/h）",
+        "warn": "低血圧・無呼吸に注意。投与速度は実際の製剤濃度を確認。"
+      },
+      {
+        "name": "ミダゾラム",
+        "tag": "導入＋維持",
+        "start": "導入：0.1〜0.3mg/kg＝5〜15mg IV。循環不安定では減量し、緩徐に滴定",
+        "titrate": "維持：0.02〜0.1mg/kg/h＝1〜5mg/h。1mg/mLに調製した場合1〜5mL/h（濃度に応じて再計算）",
+        "warn": "蓄積・覚醒遅延・せん妄に注意。長期持続では特に慎重に。"
+      },
+      {
+        "name": "ケタミン",
+        "tag": "導入＋維持",
+        "start": "導入：1〜2mg/kg＝50〜100mg IV。循環不安定では0.5〜1mg/kg＝25〜50mgも検討",
+        "titrate": "維持例：0.05〜1.2mg/kg/h＝2.5〜60mg/h。10mg/mLなら0.25〜6mL/h。実際の濃度で換算",
+        "warn": "頻脈・血圧上昇、分泌物増加、覚醒時反応に注意。"
+      },
+      {
+        "name": "デクスメデトミジン",
+        "brand": "プレセデックス等",
+        "tag": "維持鎮静・併用",
+        "prep": "200µg/50mL製剤（4µg/mL）を原液使用",
+        "start": "負荷投与を行う場合：6µg/kg/hを10分＝50µg、12.5mLを10分間（循環不安定では負荷を避ける運用を検討）",
+        "titrate": "維持：0.2〜0.7µg/kg/h＝10〜35µg/h。シリンジポンプ 2.5〜8.75mL/h",
+        "warn": "徐脈・低血圧に注意。鎮痛薬ではない。"
+      },
+      {
+        "name": "フェンタニル",
+        "tag": "鎮痛",
+        "prep": "0.1mg/mL製剤を10A（計1mg＝1,000µg）＋希釈液で全量50mL（20µg/mL）",
+        "start": "導入時の補助：100µg＝2µg/kgを緩徐静注（循環動態を見て減量・省略）",
+        "titrate": "維持：0.5〜2µg/kg/h＝25〜100µg/h。20µg/mLなら1.25〜5mL/h",
+        "warn": "低血圧・徐脈・呼吸抑制に注意。"
+      },
+      {
+        "name": "ロクロニウム",
+        "tag": "RSI筋弛緩",
+        "start": "50mg＝1mg/kg IV。RSIでは通常1〜1.2mg/kgを数秒で静注ボーラス（1.2mg/kgなら60mg）。「数分かけて緩徐投与」にはしない",
+        "warn": "鎮静・鎮痛作用なし。投与前に導入薬を投与し、挿管後も鎮静・鎮痛を確実に継続。筋弛緩の持続投与はこの項目から除外。"
+      }
+    ]
+  }
+];
+
+/* ============================================================
+   描画・検索ロジック（通常はここから下を触る必要はありません）
+   ============================================================ */
+const $list=document.getElementById('list');
+const $search=document.getElementById('search');
+const $chips=document.getElementById('chips');
+const $clear=document.getElementById('clear');
+const $count=document.getElementById('count');
+let activeCat='all', q='';
+
+// テーマ（記憶できる環境では保持、できなくても動作）
+const $theme=document.getElementById('theme');
+function setTheme(t){document.body.dataset.theme=t;$theme.textContent=t==='dark'?'☾':'☀';try{localStorage.setItem('km-theme',t)}catch(e){}}
+let saved='dark';try{saved=localStorage.getItem('km-theme')|| (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}
+setTheme(saved);
+$theme.onclick=()=>setTheme(document.body.dataset.theme==='dark'?'light':'dark');
+
+// チップ生成
+function buildChips(){
+  const cats=['all',...CATS];
+  $chips.innerHTML=cats.map(c=>`<button class="chip${c===activeCat?' on':''}" data-cat="${c}">${c==='all'?'すべて':c}</button>`).join('');
+  $chips.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{activeCat=b.dataset.cat;buildChips();render();});
+}
+
+function esc(s){return s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}
+function escn(s){return esc(s).replace(/\n/g,'<br>')}
+function tags(t){if(!t)return'';return(Array.isArray(t)?t:[t]).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}
+function field(lab,val){if(!val)return'';return`<div class="field"><div class="flabel">${lab}</div><div class="fval">${escn(val)}</div></div>`}
+
+function drugHTML(d){
+  return `<div class="drug">
+    <div class="drug-name">${esc(d.name)}${d.brand?`<span class="brand">（${esc(d.brand)}）</span>`:''}${tags(d.tag)}</div>
+    ${field('希釈・準備',d.prep)}
+    ${d.calc?calcHTML(d):''}
+    ${d.start?`<div class="start"><span class="lab">${esc(d.startLabel||'初期投与')}</span><span class="v">${escn(d.start)}</span></div>`:''}
+    ${field('調整',d.titrate)}
+    ${d.note?field('適応・補足',d.note):''}
+    ${d.warn?`<div class="box warn"><span class="h">⚠️ 注意</span>${escn(d.warn)}</div>`:''}
+    ${d.tip?`<div class="box tip"><span class="h">💡 コツ</span>${escn(d.tip)}</div>`:''}
+  </div>`;
+}
+
+// 体重（共有・記憶できる環境では保持）
+let patientWeight=50;
+try{const w=parseFloat(localStorage.getItem('km-weight'));if(w>0)patientWeight=w;}catch(e){}
+function saveWeight(w){try{localStorage.setItem('km-weight',w)}catch(e){}}
+
+function calcHTML(d){
+  const c=d.calc;
+  return `<div class="calc" data-conc="${c.conc}" data-doses="${c.doses.join(',')}" data-start="${c.start??c.doses[0]}" data-pmax="${c.peripheralMax??''}">
+    <div class="calc-top"><span class="lab">⚖️ 体重で自動計算</span>
+      <input class="calc-w" type="number" inputmode="decimal" min="1" max="300" step="1" aria-label="体重 kg">
+      <span class="unit">kg</span></div>
+    <div class="calc-out"></div>
+  </div>`;
+}
+function computeCalc(el){
+  const conc=+el.dataset.conc;
+  const doses=el.dataset.doses.split(',').map(Number);
+  const sd=+el.dataset.start;
+  const pmax=parseFloat(el.dataset.pmax);
+  const hasRoute=!isNaN(pmax);
+  const kg=parseFloat(el.querySelector('.calc-w').value);
+  const out=el.querySelector('.calc-out');
+  if(!(kg>0)){out.innerHTML='<div class="calc-note">体重を入力してください</div>';return;}
+  const rows=doses.map(g=>{
+    const mlh=g*kg*60/conc, mgh=g*kg*60/1000, st=Math.abs(g-sd)<1e-9;
+    const route=hasRoute?`<td class="route">${g<=pmax+1e-9?'<span class="rt rt-p">末梢可</span>':'<span class="rt rt-c">要CV</span>'}</td>`:'';
+    return `<tr class="${st?'startrow':''}"><td>${g} γ${st?'<span class="stb">開始</span>':''}</td>`+
+      `<td class="rate">${mlh.toFixed(1)}<small> mL/h</small><div class="mgh">${mgh.toFixed(2)} mg/h</div></td>`+
+      route+`</tr>`;
+  }).join('');
+  out.innerHTML=`<table><tbody>${rows}</tbody></table>`;
+}
+function wireCalcs(){
+  const els=[...document.querySelectorAll('.calc')];
+  els.forEach(el=>{
+    const inp=el.querySelector('.calc-w');
+    inp.value=patientWeight;
+    computeCalc(el);
+    inp.addEventListener('input',()=>{
+      const v=parseFloat(inp.value);
+      if(v>0){patientWeight=v;saveWeight(v);}
+      computeCalc(el);
+      els.forEach(o=>{if(o!==el){if(v>0)o.querySelector('.calc-w').value=v;computeCalc(o);}});
+    });
+  });
+}
+
+function matches(s){
+  if(activeCat!=='all'&&s.category!==activeCat)return false;
+  if(!q)return true;
+  const hay=(s.scenario+' '+(s.goal||'')+' '+(s.point||'')+' '+s.category+' '+
+    s.drugs.map(d=>[d.name,d.brand,d.tag,d.prep,d.start,d.titrate,d.note,d.warn,d.tip].flat().join(' ')).join(' ')).toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(w=>hay.includes(w));
+}
+
+function render(){
+  const rows=DATA.filter(matches);
+  $count.textContent=rows.length+' 件';
+  if(!rows.length){$list.innerHTML=`<div class="empty">該当する項目がありません</div>`;return;}
+  $list.innerHTML=rows.map(s=>`<section class="scn" data-cat="${s.category}">
+    <div class="scn-head">
+      <span class="catbadge" data-cat="${s.category}">${esc(s.category)}</span>
+      <div class="scn-title">${esc(s.scenario)}</div>
+      ${s.goal?`<div class="scn-goal"><b>目標</b>：${esc(s.goal)}</div>`:''}
+    </div>
+    ${s.point?`<div class="box info"><span class="h">💊 使い分け・ポイント</span>${escn(s.point)}</div>`:''}
+    ${s.drugs.map(drugHTML).join('')}
+  </section>`).join('');
+  wireCalcs();
+}
+
+$search.oninput=()=>{q=$search.value.trim();$clear.style.display=q?'block':'none';render();};
+$clear.onclick=()=>{$search.value='';q='';$clear.style.display='none';render();$search.focus();};
+
+buildChips();render();
+
+// PWA（オフライン・ホーム画面追加）
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
